@@ -101,7 +101,7 @@
                     <i class="fa-solid fa-copy"></i>
                     <span>전월 명단 불러오기 (미입금 초기화)</span>
                 </button>
-                <button onclick="resetAllCurrentMonthToUnpaid()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5" title="현재 월의 모든 파티원을 미입금 상태로 되돌립니다">
+                <button onclick="resetAllCurrentMonthToUnpaid()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5" title="현재 월의 일반 파티원을 미입금 상태로 되돌립니다">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span class="hidden md:inline">상태 일괄 초기화</span>
                 </button>
@@ -140,7 +140,7 @@
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-2">
                     <div>
-                        <span class="text-xs text-emerald-600 font-semibold block">입금 완료</span>
+                        <span class="text-xs text-emerald-600 font-semibold block">입금 · 선납 완료</span>
                         <span id="statPaidCount" class="text-xl sm:text-2xl font-extrabold text-emerald-600">0명</span>
                     </div>
                     <div class="h-8 w-px bg-slate-200"></div>
@@ -204,15 +204,18 @@
 
                 <!-- 입금 상태 필터 & 검색 -->
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="flex items-center bg-slate-100 p-1 rounded-xl">
-                        <button onclick="setStatusFilter('ALL')" id="tab-status-ALL" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl overflow-x-auto">
+                        <button onclick="setStatusFilter('ALL')" id="tab-status-ALL" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition whitespace-nowrap bg-white text-slate-900 shadow-sm">
                             전체
                         </button>
-                        <button onclick="setStatusFilter('UNPAID')" id="tab-status-UNPAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+                        <button onclick="setStatusFilter('UNPAID')" id="tab-status-UNPAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900">
                             미입금만
                         </button>
-                        <button onclick="setStatusFilter('PAID')" id="tab-status-PAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+                        <button onclick="setStatusFilter('PAID')" id="tab-status-PAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900">
                             입금완료만
+                        </button>
+                        <button onclick="setStatusFilter('PREPAID')" id="tab-status-PREPAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900">
+                            선납중만
                         </button>
                     </div>
 
@@ -307,6 +310,25 @@
                     </div>
                 </div>
 
+                <!-- 결제 방식 선택 (매월 정산 vs 선납) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">정산 방식 <span class="text-rose-500">*</span></label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentType" value="MONTHLY" class="peer sr-only" checked onchange="togglePaymentTypeUI()">
+                            <div class="p-2.5 rounded-xl border border-slate-200 text-center peer-checked:border-slate-900 peer-checked:bg-slate-900 peer-checked:text-white transition">
+                                <span class="text-xs font-semibold"><i class="fa-regular fa-calendar mr-1"></i>매월 정산</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="paymentType" value="PREPAID" class="peer sr-only" onchange="togglePaymentTypeUI()">
+                            <div class="p-2.5 rounded-xl border border-slate-200 text-center peer-checked:border-sky-600 peer-checked:bg-sky-50 peer-checked:text-sky-700 transition">
+                                <span class="text-xs font-semibold"><i class="fa-solid fa-calendar-check mr-1"></i>선납 (다개월 일시불)</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
                 <!-- 월 분담금 및 추천 프리셋 -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
@@ -317,44 +339,78 @@
                         <button type="button" onclick="setPresetAmount(2250)" class="px-2 py-1 rounded-md bg-pink-50 hover:bg-pink-100 text-pink-700 text-[11px] font-medium border border-pink-200">
                             애플 6인 (2,250원)
                         </button>
-                        <button type="button" onclick="setPresetAmount(3500)" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-medium border border-red-200">
-                            유튜브 1/N (3,500원)
+                        <button type="button" onclick="setPresetAmount(3400)" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-medium border border-red-200">
+                            유튜브 (3,400원)
                         </button>
-                        <button type="button" onclick="setPresetAmount(4000)" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-medium border border-red-200">
-                            유튜브 (4,000원)
-                        </button>
-                        <button type="button" onclick="setPresetAmount(5750)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium border border-indigo-200">
-                            둘 다 (5,750원)
+                        <button type="button" onclick="setPresetAmount(5650)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium border border-indigo-200">
+                            둘 다 (5,650원)
                         </button>
                     </div>
                     <div class="relative">
-                        <input type="number" id="inputAmount" required min="0" step="10" placeholder="예: 2250" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="number" id="inputAmount" required min="0" step="10" oninput="onMonthlyAmountInput()" placeholder="예: 3400" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">원</span>
                     </div>
                 </div>
 
-                <!-- 정기 입금일 & 납부 상태 -->
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">정기 입금일 (매월)</label>
-                        <div class="relative">
-                            <input type="number" id="inputDueDay" min="1" max="31" value="25" class="w-full pl-3.5 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">일</span>
+                <!-- 선납 전용 입력 영역 (선납 선택 시 표시) -->
+                <div id="prepaidFieldsWrapper" class="hidden rounded-xl bg-sky-50/70 border border-sky-200 p-3.5 space-y-3">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-900 mb-1">선납 개월 수</label>
+                            <div class="relative">
+                                <input type="number" id="inputPrepaidMonths" min="2" max="24" value="4" oninput="onPrepaidParamChange(true)" class="w-full pl-3 pr-9 py-2 rounded-xl border border-sky-200 bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">개월</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-900 mb-1">선납 시작 월</label>
+                            <input type="month" id="inputPrepaidStartMonth" onchange="onPrepaidParamChange(false)" class="w-full px-2.5 py-2 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500">
                         </div>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">이번 달 입금 상태</label>
-                        <select id="inputPaidStatus" onchange="togglePaidDateInput()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="false">미입금</option>
-                            <option value="true">입금완료</option>
-                        </select>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-900 mb-1">선납 총 결제액 (원)</label>
+                            <div class="relative">
+                                <input type="number" id="inputPrepaidTotal" min="0" step="10" oninput="updatePrepaidPreviewText()" class="w-full pl-3 pr-8 py-2 rounded-xl border border-sky-200 bg-white text-sm font-bold text-sky-800 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">원</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-sky-900 mb-1">선납 입금일</label>
+                            <input type="date" id="inputPrepaidPaidDate" class="w-full px-2.5 py-2 rounded-xl border border-sky-200 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        </div>
                     </div>
+
+                    <p id="prepaidPreviewText" class="text-[11px] font-medium text-sky-800 leading-relaxed">
+                        2026-12 ~ 2027-03 (4개월) 장부에 선납 완납으로 자동 반영됩니다.
+                    </p>
                 </div>
 
-                <!-- 입금 완료일 (입금완료 선택 시 표시) -->
-                <div id="paidDateWrapper" class="hidden">
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">입금 완료 날짜</label>
-                    <input type="date" id="inputPaidDate" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- 정기 입금일 & 납부 상태 (매월 정산 선택 시 표시) -->
+                <div id="monthlyFieldsWrapper" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">정기 입금일 (매월)</label>
+                            <div class="relative">
+                                <input type="number" id="inputDueDay" min="1" max="31" value="25" class="w-full pl-3.5 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">일</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">이번 달 입금 상태</label>
+                            <select id="inputPaidStatus" onchange="togglePaidDateInput()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                <option value="false">미입금</option>
+                                <option value="true">입금완료</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 입금 완료일 (입금완료 선택 시 표시) -->
+                    <div id="paidDateWrapper" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">입금 완료 날짜</label>
+                        <input type="date" id="inputPaidDate" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
                 </div>
 
                 <!-- 연락처 / 메모 -->
@@ -507,7 +563,7 @@
     <!-- JavaScript 애플리케이션 로직 -->
     <!-- ===================================================================== -->
     <script>
-        // 상수 및 스토리지 키 정의
+        // 상수 및 스토리지 키 정의 (기존 데이터 호환 유지)
         const STORAGE_KEY = 'party_subscription_manager_v1';
 
         // 애플리케이션 전역 상태
@@ -518,13 +574,14 @@
                 accountNumber: '',
                 accountHolder: ''
             },
-            // 월별 데이터 구조: { '2026-12': [ { id, name, service, amount, dueDay, isPaid, paidDate, memo }, ... ] }
+            // 월별 데이터 구조:
+            // { '2026-12': [ { id, name, service, amount, dueDay, isPaid, paidDate, memo, prepaid?: { groupId, startMonth, endMonth, totalMonths, currentIndex, totalAmount } }, ... ] }
             monthlyRecords: {}
         };
 
         // 필터 상태
         let filterService = 'ALL'; // 'ALL' | 'APPLE' | 'YOUTUBE'
-        let filterStatus = 'ALL';  // 'ALL' | 'UNPAID' | 'PAID'
+        let filterStatus = 'ALL';  // 'ALL' | 'UNPAID' | 'PAID' | 'PREPAID'
 
         // =====================================================================
         // 초기화 및 날짜 유틸리티
@@ -544,12 +601,22 @@
             return `${year}-${month}-${day}`;
         }
 
+        function addMonths(ymStr, offset) {
+            const [yearStr, monthStr] = ymStr.split('-');
+            const date = new Date(parseInt(yearStr, 10), parseInt(monthStr, 10) - 1 + offset, 1);
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+        }
+
         function formatCurrency(amount) {
             return Number(amount || 0).toLocaleString('ko-KR') + '원';
         }
 
         function generateId() {
             return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        function isPrepaidMember(member) {
+            return Boolean(member && member.prepaid && Number(member.prepaid.totalMonths) > 1);
         }
 
         // 초기 샘플 데이터 생성
@@ -564,27 +631,30 @@
                     dueDay: 25,
                     isPaid: true,
                     paidDate: today,
-                    memo: '애플ID: seoyeon@icloud.com'
+                    memo: '애플ID: seoyeon@icloud.com',
+                    prepaid: null
                 },
                 {
                     id: generateId(),
                     name: '박지훈',
                     service: 'YOUTUBE',
-                    amount: 3500,
+                    amount: 3400,
                     dueDay: 25,
                     isPaid: false,
                     paidDate: '',
-                    memo: '카톡 친구 · 매월 25일 입금'
+                    memo: '카톡 친구 · 매월 25일 입금',
+                    prepaid: null
                 },
                 {
                     id: generateId(),
                     name: '이현우',
                     service: 'BOTH',
-                    amount: 5750,
+                    amount: 5650,
                     dueDay: 15,
                     isPaid: true,
                     paidDate: today,
-                    memo: '애플뮤직+유튜브 동시 구독'
+                    memo: '애플뮤직+유튜브 동시 구독',
+                    prepaid: null
                 },
                 {
                     id: generateId(),
@@ -594,7 +664,8 @@
                     dueDay: 25,
                     isPaid: false,
                     paidDate: '',
-                    memo: '오픈채팅 닉네임: 유진'
+                    memo: '오픈채팅 닉네임: 유진',
+                    prepaid: null
                 }
             ];
         }
@@ -611,7 +682,6 @@
                         appState.currentMonth = parsed.currentMonth;
                     }
                 } else {
-                    // 최초 방문 시 샘플 데이터 자동 세팅
                     const thisMonth = getTodayYYYYMM();
                     appState.currentMonth = thisMonth;
                     appState.hostSettings = {
@@ -647,22 +717,10 @@
         }
 
         // =====================================================================
-        // 월 이동 및 전월 데이터 복사 기능
+        // 월 이동 및 전월 데이터 복사 기능 (선납 유지 지원)
         // =====================================================================
         function changeMonth(delta) {
-            const [yearStr, monthStr] = appState.currentMonth.split('-');
-            let year = parseInt(yearStr, 10);
-            let month = parseInt(monthStr, 10) + delta;
-
-            if (month > 12) {
-                month = 1;
-                year += 1;
-            } else if (month < 1) {
-                month = 12;
-                year -= 1;
-            }
-
-            appState.currentMonth = `${year}-${String(month).padStart(2, '0')}`;
+            appState.currentMonth = addMonths(appState.currentMonth, delta);
             saveState();
             renderAll();
         }
@@ -675,14 +733,7 @@
         }
 
         function getPreviousMonthKey(currentKey) {
-            const [yearStr, monthStr] = currentKey.split('-');
-            let year = parseInt(yearStr, 10);
-            let month = parseInt(monthStr, 10) - 1;
-            if (month < 1) {
-                month = 12;
-                year -= 1;
-            }
-            return `${year}-${String(month).padStart(2, '0')}`;
+            return addMonths(currentKey, -1);
         }
 
         function copyFromPreviousMonth() {
@@ -690,7 +741,6 @@
             const prevMembers = appState.monthlyRecords[prevKey];
 
             if (!prevMembers || prevMembers.length === 0) {
-                // 직전 달이 비어있다면, 데이터가 존재하는 가장 최근 월을 찾음
                 const availableKeys = Object.keys(appState.monthlyRecords)
                     .filter(k => k !== appState.currentMonth && appState.monthlyRecords[k].length > 0)
                     .sort()
@@ -704,17 +754,19 @@
                 const latestKey = availableKeys[0];
                 openConfirmModal(
                     '명단 불러오기',
-                    `직전 달(${prevKey}) 데이터가 없어 가장 최근 기록인 [${latestKey}] 명단(${appState.monthlyRecords[latestKey].length}명)을 불러와 모두 '미입금' 상태로 생성할까요?`,
+                    `직전 달(${prevKey}) 데이터가 없어 가장 최근 기록인 [${latestKey}] 명단(${appState.monthlyRecords[latestKey].length}명)을 불러올까요? (현재 달에 이미 선납 등록된 회원은 유지되고, 나머지는 '미입금'으로 불러옵니다)`,
                     () => executeCopyMembers(appState.monthlyRecords[latestKey])
                 );
                 return;
             }
 
             const currentMembers = getCurrentMembers();
-            if (currentMembers.length > 0) {
+            const nonPrepaidCurCount = currentMembers.filter(m => !isPrepaidMember(m)).length;
+
+            if (nonPrepaidCurCount > 0) {
                 openConfirmModal(
-                    '전월 명단 덮어쓰기',
-                    `현재 월에 이미 ${currentMembers.length}명의 기록이 있습니다. [${prevKey}] 명단으로 덮어쓰고 모두 '미입금'으로 초기화할까요?`,
+                    '전월 명단 불러오기',
+                    `현재 월에 등록된 일반 파티원 ${nonPrepaidCurCount}명을 지우고 [${prevKey}] 명단으로 갱신할까요? (이미 선납 처리된 파티원은 그대로 유지됩니다)`,
                     () => executeCopyMembers(prevMembers)
                 );
             } else {
@@ -723,34 +775,59 @@
         }
 
         function executeCopyMembers(sourceList) {
-            appState.monthlyRecords[appState.currentMonth] = sourceList.map(member => ({
-                ...member,
-                id: generateId(),
-                isPaid: false,
-                paidDate: ''
-            }));
+            const currentMembers = getCurrentMembers();
+            // 현재 월에 이미 선납으로 등록된 파티원은 유지
+            const existingPrepaid = currentMembers.filter(m => isPrepaidMember(m));
+            const existingKeys = new Set(existingPrepaid.map(m => `${m.name}__${m.service}`));
+
+            const copiedNormal = [];
+            sourceList.forEach(member => {
+                const key = `${member.name}__${member.service}`;
+                if (existingKeys.has(key)) return;
+
+                // 이전 달에 선납이었지만 현재 달에는 선납 내역이 없다면 -> 선납 기간이 끝난 회원이므로 일반 미입금으로 전환
+                const baseAmount = isPrepaidMember(member)
+                    ? Math.round(Number(member.prepaid.totalAmount) / Number(member.prepaid.totalMonths))
+                    : member.amount;
+
+                copiedNormal.push({
+                    id: generateId(),
+                    name: member.name,
+                    service: member.service,
+                    amount: baseAmount,
+                    dueDay: member.dueDay || 25,
+                    isPaid: false,
+                    paidDate: '',
+                    memo: member.memo || '',
+                    prepaid: null
+                });
+                existingKeys.add(key);
+            });
+
+            appState.monthlyRecords[appState.currentMonth] = [...existingPrepaid, ...copiedNormal];
             saveState();
             renderAll();
-            showToast(`${sourceList.length}명의 파티원 명단을 불러왔습니다 (미입금 초기화 완료).`, 'success');
+            showToast(`전월 명단 연동 완료 (미입금 전환 ${copiedNormal.length}명, 선납 유지 ${existingPrepaid.length}명)`, 'success');
         }
 
         function resetAllCurrentMonthToUnpaid() {
             const members = getCurrentMembers();
-            if (members.length === 0) {
-                showToast('초기화할 파티원이 없습니다.', 'warning');
+            const normalMembers = members.filter(m => !isPrepaidMember(m));
+            if (normalMembers.length === 0) {
+                showToast('초기화할 일반 정산 파티원이 없습니다. (선납 회원은 유지됩니다)', 'warning');
                 return;
             }
             openConfirmModal(
                 '납부 상태 일괄 초기화',
-                `${appState.currentMonth}의 모든 파티원(${members.length}명)을 '미입금' 상태로 되돌릴까요?`,
+                `${appState.currentMonth}의 일반 파티원(${normalMembers.length}명)을 '미입금' 상태로 되돌릴까요? (선납 중인 파티원은 변경되지 않습니다)`,
                 () => {
-                    members.forEach(m => {
+                    normalMembers.forEach(m => {
                         m.isPaid = false;
                         m.paidDate = '';
                     });
                     saveState();
                     renderAll();
-                    showToast('모든 파티원이 미입금 상태로 초기화되었습니다.');
+                    showToast('일반 파티원이 미입금 상태로 초기화되었습니다.');
                 }
             );
         }
@@ -790,8 +867,9 @@
         function renderDashboard() {
             const members = getCurrentMembers();
             const totalCount = members.length;
-            const paidMembers = members.filter(m => m.isPaid);
-            const unpaidMembers = members.filter(m => !m.isPaid);
+            const prepaidMembers = members.filter(m => isPrepaidMember(m));
+            const paidMembers = members.filter(m => m.isPaid || isPrepaidMember(m));
+            const unpaidMembers = members.filter(m => !m.isPaid && !isPrepaidMember(m));
 
             const paidCount = paidMembers.length;
             const unpaidCount = unpaidMembers.length;
@@ -808,7 +886,7 @@
 
             document.getElementById('statTotalCount').textContent = totalCount;
             document.getElementById('statProgressBar').style.width = `${progressPercent}%`;
-            document.getElementById('statProgressText').textContent = `수금률 ${progressPercent}% (${paidCount}/${totalCount}명)`;
+            document.getElementById('statProgressText').textContent = `수금률 ${progressPercent}% (${paidCount}/${totalCount}명 · 선납 ${prepaidMembers.length}명 포함)`;
 
             document.getElementById('statPaidCount').textContent = `${paidCount}명`;
             document.getElementById('statUnpaidCount').textContent = `${unpaidCount}명`;
@@ -866,13 +944,17 @@
 
             // 필터링 적용
             const filtered = members.filter(m => {
+                const isPrep = isPrepaidMember(m);
+                const isDone = m.isPaid || isPrep;
+
                 // 서비스 필터
                 if (filterService === 'APPLE' && m.service !== 'APPLE' && m.service !== 'BOTH') return false;
                 if (filterService === 'YOUTUBE' && m.service !== 'YOUTUBE' && m.service !== 'BOTH') return false;
 
                 // 입금 상태 필터
-                if (filterStatus === 'PAID' && !m.isPaid) return false;
-                if (filterStatus === 'UNPAID' && m.isPaid) return false;
+                if (filterStatus === 'PAID' && !isDone) return false;
+                if (filterStatus === 'UNPAID' && isDone) return false;
+                if (filterStatus === 'PREPAID' && !isPrep) return false;
 
                 // 검색어 필터
                 if (searchQuery) {
@@ -916,43 +998,72 @@
                 return;
             }
 
-            // 미입금자를 상단에 우선 정렬 (같은 상태 내에서는 입금일 빠른 순)
+            // 미입금자 -> 일반 입금완료 -> 선납중 순으로 정렬
             const sorted = [...filtered].sort((a, b) => {
-                if (a.isPaid !== b.isPaid) return a.isPaid ? 1 : -1;
+                const aDone = a.isPaid || isPrepaidMember(a);
+                const bDone = b.isPaid || isPrepaidMember(b);
+                if (aDone !== bDone) return aDone ? 1 : -1;
+                if (isPrepaidMember(a) !== isPrepaidMember(b)) return isPrepaidMember(a) ? 1 : -1;
                 return (a.dueDay || 25) - (b.dueDay || 25);
             });
 
             container.innerHTML = sorted.map(member => {
-                const cardBorder = member.isPaid
-                    ? 'border-slate-200 bg-white'
-                    : 'border-rose-200 bg-white shadow-xs';
+                const isPrep = isPrepaidMember(member);
+                const isDone = member.isPaid || isPrep;
 
-                const statusButtonHTML = member.isPaid
-                    ? `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 미입금으로 변경">
-                        <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                        <span>입금완료</span>
-                       </button>`
-                    : `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 입금완료 처리">
-                        <i class="fa-regular fa-circle"></i>
-                        <span>입금 확인</span>
-                       </button>`;
+                const cardBorder = isPrep
+                    ? 'border-sky-200 bg-white'
+                    : (member.isPaid ? 'border-slate-200 bg-white' : 'border-rose-200 bg-white shadow-xs');
 
-                const dateDisplayHTML = member.isPaid
-                    ? `<div class="flex items-center gap-1 text-xs text-emerald-600 font-medium mt-1">
-                        <i class="fa-regular fa-calendar-check"></i>
-                        <span>입금일:</span>
-                        <input type="date" value="${member.paidDate || getTodayYYYYMMDD()}" onchange="updatePaidDate('${member.id}', this.value)" class="bg-transparent border-b border-dashed border-emerald-300 text-emerald-700 font-semibold text-xs focus:outline-none cursor-pointer">
+                const avatarStyle = isPrep
+                    ? 'bg-sky-100 text-sky-700'
+                    : (member.isPaid ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700');
+
+                const prepaidBadgeHTML = isPrep
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                        <i class="fa-solid fa-calendar-check text-[11px]"></i> 선납 ${member.prepaid.currentIndex}/${member.prepaid.totalMonths}회차
+                       </span>
+                       ${member.prepaid.currentIndex === member.prepaid.totalMonths
+                            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">이번 달 만료</span>`
+                            : ''}`
+                    : '';
+
+                const statusButtonHTML = isPrep
+                    ? `<span class="px-3.5 py-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-circle-check text-sky-600"></i>
+                        <span>선납 완납</span>
+                       </span>`
+                    : (member.isPaid
+                        ? `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 미입금으로 변경">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span>입금완료</span>
+                           </button>`
+                        : `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 입금완료 처리">
+                            <i class="fa-regular fa-circle"></i>
+                            <span>입금 확인</span>
+                           </button>`);
+
+                const dateDisplayHTML = isPrep
+                    ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-sky-700 font-medium mt-1">
+                        <span><i class="fa-regular fa-calendar mr-1"></i>선납기간: ${member.prepaid.startMonth} ~ ${member.prepaid.endMonth} (총 ${formatCurrency(member.prepaid.totalAmount)})</span>
+                        ${member.paidDate ? `<span class="text-slate-400">· 입금일: ${member.paidDate}</span>` : ''}
                        </div>`
-                    : `<div class="text-xs text-slate-400 mt-1">
-                        <i class="fa-regular fa-clock mr-1"></i>정기 입금일: 매월 ${member.dueDay || 25}일
-                       </div>`;
+                    : (member.isPaid
+                        ? `<div class="flex items-center gap-1 text-xs text-emerald-600 font-medium mt-1">
+                            <i class="fa-regular fa-calendar-check"></i>
+                            <span>입금일:</span>
+                            <input type="date" value="${member.paidDate || getTodayYYYYMMDD()}" onchange="updatePaidDate('${member.id}', this.value)" class="bg-transparent border-b border-dashed border-emerald-300 text-emerald-700 font-semibold text-xs focus:outline-none cursor-pointer">
+                           </div>`
+                        : `<div class="text-xs text-slate-400 mt-1">
+                            <i class="fa-regular fa-clock mr-1"></i>정기 입금일: 매월 ${member.dueDay || 25}일
+                           </div>`);
 
                 return `
                     <div class="rounded-2xl border ${cardBorder} p-4 sm:px-5 sm:py-4 transition hover:border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <!-- 좌측: 파티원 기본 정보 -->
                         <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                             <!-- 아바타 이니셜 -->
-                            <div class="w-11 h-11 rounded-2xl flex-shrink-0 flex items-center justify-center font-bold text-base ${member.isPaid ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700'}">
+                            <div class="w-11 h-11 rounded-2xl flex-shrink-0 flex items-center justify-center font-bold text-base ${avatarStyle}">
                                 ${escapeHTML(member.name.slice(0, 2))}
                             </div>
 
@@ -960,6 +1071,7 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-base font-bold text-slate-900 truncate">${escapeHTML(member.name)}</span>
                                     ${getServiceBadgeHTML(member.service)}
+                                    ${prepaidBadgeHTML}
                                 </div>
                                 ${dateDisplayHTML}
                                 ${member.memo ? `<p class="text-xs text-slate-500 mt-1 truncate"><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${escapeHTML(member.memo)}</p>` : ''}
@@ -969,17 +1081,17 @@
                         <!-- 우측: 금액 및 액션 버튼들 -->
                         <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                             <div class="text-left sm:text-right mr-1">
-                                <div class="text-base sm:text-lg font-extrabold ${member.isPaid ? 'text-slate-700' : 'text-slate-900'}">
+                                <div class="text-base sm:text-lg font-extrabold ${isDone ? 'text-slate-700' : 'text-slate-900'}">
                                     ${formatCurrency(member.amount)}
                                 </div>
-                                <div class="text-[11px] font-medium ${member.isPaid ? 'text-emerald-600' : 'text-rose-500'}">
-                                    ${member.isPaid ? '정산 완료' : '미납 상태'}
+                                <div class="text-[11px] font-medium ${isPrep ? 'text-sky-600' : (member.isPaid ? 'text-emerald-600' : 'text-rose-500')}">
+                                    ${isPrep ? '월 환산 정산액' : (member.isPaid ? '정산 완료' : '미납 상태')}
                                 </div>
                             </div>
 
                             <div class="flex items-center gap-1.5">
                                 <!-- 미입금 안내문 생성 버튼 -->
-                                ${!member.isPaid ? `
+                                ${!isDone ? `
                                     <button onclick="openSingleNoticeModal('${member.id}')" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition" title="입금 안내 메시지 복사">
                                         <i class="fa-solid fa-paper-plane text-xs sm:text-sm"></i>
                                     </button>
@@ -1020,7 +1132,7 @@
         function togglePaymentStatus(memberId) {
             const members = getCurrentMembers();
             const target = members.find(m => m.id === memberId);
-            if (!target) return;
+            if (!target || isPrepaidMember(target)) return;
 
             target.isPaid = !target.isPaid;
             if (target.isPaid) {
@@ -1046,13 +1158,17 @@
         }
 
         // =====================================================================
-        // 파티원 추가 / 수정 / 삭제 모달 로직
+        // 파티원 추가 / 수정 / 삭제 모달 로직 (선납 지원)
         // =====================================================================
         function openMemberModal(memberId = null) {
             const modal = document.getElementById('memberModal');
             const titleEl = document.getElementById('memberModalTitle');
             const form = document.getElementById('memberForm');
             form.reset();
+
+            document.getElementById('inputPrepaidMonths').value = 4;
+            document.getElementById('inputPrepaidStartMonth').value = appState.currentMonth;
+            document.getElementById('inputPrepaidPaidDate').value = getTodayYYYYMMDD();
 
             if (memberId) {
                 const target = getCurrentMembers().find(m => m.id === memberId);
@@ -1062,22 +1178,38 @@
                 document.getElementById('editMemberId').value = target.id;
                 document.getElementById('inputName').value = target.name;
                 document.querySelector(`input[name="serviceType"][value="${target.service}"]`).checked = true;
-                document.getElementById('inputAmount').value = target.amount;
-                document.getElementById('inputDueDay').value = target.dueDay || 25;
-                document.getElementById('inputPaidStatus').value = target.isPaid ? 'true' : 'false';
-                document.getElementById('inputPaidDate').value = target.paidDate || getTodayYYYYMMDD();
                 document.getElementById('inputMemo').value = target.memo || '';
+
+                if (isPrepaidMember(target)) {
+                    document.querySelector('input[name="paymentType"][value="PREPAID"]').checked = true;
+                    const monthlyUnit = Math.round(Number(target.prepaid.totalAmount) / Number(target.prepaid.totalMonths));
+                    document.getElementById('inputAmount').value = monthlyUnit;
+                    document.getElementById('inputPrepaidMonths').value = target.prepaid.totalMonths;
+                    document.getElementById('inputPrepaidStartMonth').value = target.prepaid.startMonth;
+                    document.getElementById('inputPrepaidTotal').value = target.prepaid.totalAmount;
+                    document.getElementById('inputPrepaidPaidDate').value = target.paidDate || getTodayYYYYMMDD();
+                } else {
+                    document.querySelector('input[name="paymentType"][value="MONTHLY"]').checked = true;
+                    document.getElementById('inputAmount').value = target.amount;
+                    document.getElementById('inputDueDay').value = target.dueDay || 25;
+                    document.getElementById('inputPaidStatus').value = target.isPaid ? 'true' : 'false';
+                    document.getElementById('inputPaidDate').value = target.paidDate || getTodayYYYYMMDD();
+                }
             } else {
                 titleEl.textContent = '새 파티원 추가';
                 document.getElementById('editMemberId').value = '';
                 document.querySelector('input[name="serviceType"][value="APPLE"]').checked = true;
+                document.querySelector('input[name="paymentType"][value="MONTHLY"]').checked = true;
                 document.getElementById('inputAmount').value = 2250;
+                document.getElementById('inputPrepaidTotal').value = 2250 * 4;
                 document.getElementById('inputDueDay').value = 25;
                 document.getElementById('inputPaidStatus').value = 'false';
                 document.getElementById('inputPaidDate').value = getTodayYYYYMMDD();
             }
 
+            togglePaymentTypeUI();
             togglePaidDateInput();
+            updatePrepaidPreviewText();
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -1089,19 +1221,63 @@
         }
 
         function onServicePresetChange() {
-            // 신규 등록일 때만 서비스 선택에 맞춰 추천 기본 금액 자동 제안
             const isEdit = Boolean(document.getElementById('editMemberId').value);
             if (isEdit) return;
 
             const selected = document.querySelector('input[name="serviceType"]:checked').value;
             const amountInput = document.getElementById('inputAmount');
             if (selected === 'APPLE') amountInput.value = 2250;
-            else if (selected === 'YOUTUBE') amountInput.value = 3500;
-            else if (selected === 'BOTH') amountInput.value = 5750;
+            else if (selected === 'YOUTUBE') amountInput.value = 3400;
+            else if (selected === 'BOTH') amountInput.value = 5650;
+
+            onMonthlyAmountInput();
         }
 
         function setPresetAmount(val) {
             document.getElementById('inputAmount').value = val;
+            onMonthlyAmountInput();
+        }
+
+        function onMonthlyAmountInput() {
+            const unit = parseInt(document.getElementById('inputAmount').value, 10) || 0;
+            const months = Math.max(2, parseInt(document.getElementById('inputPrepaidMonths').value, 10) || 4);
+            document.getElementById('inputPrepaidTotal').value = unit * months;
+            updatePrepaidPreviewText();
+        }
+
+        function onPrepaidParamChange(recalcTotal) {
+            if (recalcTotal) {
+                const unit = parseInt(document.getElementById('inputAmount').value, 10) || 0;
+                const months = Math.max(2, parseInt(document.getElementById('inputPrepaidMonths').value, 10) || 4);
+                document.getElementById('inputPrepaidTotal').value = unit * months;
+            }
+            updatePrepaidPreviewText();
+        }
+
+        function togglePaymentTypeUI() {
+            const paymentType = document.querySelector('input[name="paymentType"]:checked').value;
+            const prepaidWrapper = document.getElementById('prepaidFieldsWrapper');
+            const monthlyWrapper = document.getElementById('monthlyFieldsWrapper');
+
+            if (paymentType === 'PREPAID') {
+                prepaidWrapper.classList.remove('hidden');
+                monthlyWrapper.classList.add('hidden');
+                updatePrepaidPreviewText();
+            } else {
+                prepaidWrapper.classList.add('hidden');
+                monthlyWrapper.classList.remove('hidden');
+            }
+        }
+
+        function updatePrepaidPreviewText() {
+            const months = Math.max(2, parseInt(document.getElementById('inputPrepaidMonths').value, 10) || 4);
+            const startMonth = document.getElementById('inputPrepaidStartMonth').value || appState.currentMonth;
+            const endMonth = addMonths(startMonth, months - 1);
+            const total = parseInt(document.getElementById('inputPrepaidTotal').value, 10) || 0;
+            const perMonth = Math.round(total / months);
+
+            document.getElementById('prepaidPreviewText').textContent =
+                `${startMonth} ~ ${endMonth} (${months}개월) 장부에 선납 완납으로 자동 반영됩니다. (총 ${formatCurrency(total)} / 월 환산 약 ${formatCurrency(perMonth)})`;
         }
 
         function togglePaidDateInput() {
@@ -1119,19 +1295,91 @@
             const editId = document.getElementById('editMemberId').value;
             const name = document.getElementById('inputName').value.trim();
             const service = document.querySelector('input[name="serviceType"]:checked').value;
+            const paymentType = document.querySelector('input[name="paymentType"]:checked').value;
+            const memo = document.getElementById('inputMemo').value.trim();
+
+            if (!name) return;
+
+            if (paymentType === 'PREPAID') {
+                const totalMonths = Math.max(2, parseInt(document.getElementById('inputPrepaidMonths').value, 10) || 4);
+                const startMonth = document.getElementById('inputPrepaidStartMonth').value || appState.currentMonth;
+                const endMonth = addMonths(startMonth, totalMonths - 1);
+                const totalAmount = parseInt(document.getElementById('inputPrepaidTotal').value, 10) || 0;
+                const paidDate = document.getElementById('inputPrepaidPaidDate').value || getTodayYYYYMMDD();
+
+                // 수정 모드였을 때 기존 선납 그룹이 있다면 먼저 정리
+                if (editId) {
+                    const existingTarget = getCurrentMembers().find(m => m.id === editId);
+                    if (existingTarget && isPrepaidMember(existingTarget)) {
+                        const oldGid = existingTarget.prepaid.groupId;
+                        Object.keys(appState.monthlyRecords).forEach(ym => {
+                            appState.monthlyRecords[ym] = (appState.monthlyRecords[ym] || []).filter(
+                                m => !(m.prepaid && m.prepaid.groupId === oldGid)
+                            );
+                        });
+                    } else {
+                        appState.monthlyRecords[appState.currentMonth] = getCurrentMembers().filter(m => m.id !== editId);
+                    }
+                }
+
+                const groupId = generateId();
+                const baseMonthly = Math.floor(totalAmount / totalMonths);
+                const remainder = totalAmount - baseMonthly * totalMonths;
+
+                for (let i = 0; i < totalMonths; i++) {
+                    const ym = addMonths(startMonth, i);
+                    if (!appState.monthlyRecords[ym]) {
+                        appState.monthlyRecords[ym] = [];
+                    }
+                    const monthAmount = i === totalMonths - 1 ? baseMonthly + remainder : baseMonthly;
+                    appState.monthlyRecords[ym].push({
+                        id: generateId(),
+                        name,
+                        service,
+                        amount: monthAmount,
+                        dueDay: 25,
+                        isPaid: true,
+                        paidDate,
+                        memo,
+                        prepaid: {
+                            groupId,
+                            startMonth,
+                            endMonth,
+                            totalMonths,
+                            currentIndex: i + 1,
+                            totalAmount
+                        }
+                    });
+                }
+
+                saveState();
+                closeMemberModal();
+                renderAll();
+                showToast(`${name}님 ${totalMonths}개월 선납(${startMonth} ~ ${endMonth})이 반영되었습니다.`, 'success');
+                return;
+            }
+
+            // 매월 정산 저장
             const amount = parseInt(document.getElementById('inputAmount').value, 10) || 0;
             const dueDay = parseInt(document.getElementById('inputDueDay').value, 10) || 25;
             const isPaid = document.getElementById('inputPaidStatus').value === 'true';
             const paidDate = isPaid ? (document.getElementById('inputPaidDate').value || getTodayYYYYMMDD()) : '';
-            const memo = document.getElementById('inputMemo').value.trim();
-
-            if (!name) return;
 
             const members = getCurrentMembers();
             if (editId) {
                 const idx = members.findIndex(m => m.id === editId);
                 if (idx !== -1) {
-                    members[idx] = { ...members[idx], name, service, amount, dueDay, isPaid, paidDate, memo };
+                    members[idx] = {
+                        ...members[idx],
+                        name,
+                        service,
+                        amount,
+                        dueDay,
+                        isPaid,
+                        paidDate,
+                        memo,
+                        prepaid: null
+                    };
                 }
                 showToast(`${name}님 정보가 수정되었습니다.`);
             } else {
@@ -1143,7 +1391,8 @@
                     dueDay,
                     isPaid,
                     paidDate,
-                    memo
+                    memo,
+                    prepaid: null
                 });
                 showToast(`${name}님이 파티에 추가되었습니다.`, 'success');
             }
@@ -1157,6 +1406,25 @@
             const members = getCurrentMembers();
             const target = members.find(m => m.id === memberId);
             if (!target) return;
+
+            if (isPrepaidMember(target)) {
+                openConfirmModal(
+                    '선납 파티원 전체 삭제',
+                    `[${target.name}]님은 ${target.prepaid.totalMonths}개월 선납(${target.prepaid.startMonth} ~ ${target.prepaid.endMonth}) 회원입니다. 등록된 선납 기간 전체에서 삭제할까요?`,
+                    () => {
+                        const gid = target.prepaid.groupId;
+                        Object.keys(appState.monthlyRecords).forEach(ym => {
+                            appState.monthlyRecords[ym] = (appState.monthlyRecords[ym] || []).filter(
+                                m => !(m.prepaid && m.prepaid.groupId === gid)
+                            );
+                        });
+                        saveState();
+                        renderAll();
+                        showToast(`${target.name}님의 선납 내역 전체가 삭제되었습니다.`);
+                    }
+                );
+                return;
+            }
 
             openConfirmModal(
                 '파티원 삭제',
@@ -1215,7 +1483,7 @@
         }
 
         function openBulkNoticeModal() {
-            const unpaidMembers = getCurrentMembers().filter(m => !m.isPaid);
+            const unpaidMembers = getCurrentMembers().filter(m => !m.isPaid && !isPrepaidMember(m));
             if (unpaidMembers.length === 0) {
                 showToast('현재 미입금 인원이 없습니다! 모두 정산 완료되었습니다.', 'success');
                 return;
@@ -1261,7 +1529,6 @@
             copyTextToClipboard(text, '총대 계좌번호가 복사되었습니다.');
         }
 
-        // iFrame 환경에서도 안전하게 동작하는 클립보드 복사 함수
         function copyTextToClipboard(text, successMsg) {
             const tempTextarea = document.createElement('textarea');
             tempTextarea.value = text;

@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>공동구독 총대 정산 매니저 - 애플뮤직 & 유튜브 프리미엄</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Pretendard & Inter -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        /* 커스텀 스크롤바 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* 모달 애니메이션 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.96); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .modal-animate {
+            animation: fadeIn 0.18s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- 상단 헤더 영역 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- 로고 및 타이틀 -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-crown text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        파티 정산 매니저
+                        <span class="hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">총대용</span>
+                    </h1>
+                    <p class="text-xs text-slate-500">Apple Music · YouTube Premium 공동구독 관리</p>
+                </div>
+            </div>
+
+            <!-- 우측 유틸리티 버튼 그룹 -->
+            <div class="flex items-center gap-2">
+                <button onclick="openSettingsModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="총대 계좌 및 백업 설정">
+                    <i class="fa-solid fa-gear text-slate-500"></i>
+                    <span>계좌 · 백업 설정</span>
+                </button>
+                <button onclick="openMemberModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>파티원 추가</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨텐츠 컨테이너 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- 1. 월별 네비게이션 & 액션 바 -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                <button onclick="changeMonth(-1)" class="w-10 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition" aria-label="이전 달">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="text-center px-2">
+                    <div class="text-xs font-medium text-slate-400">정산 기준 월</div>
+                    <div id="currentMonthDisplay" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">2026년 12월</div>
+                </div>
+                <button onclick="changeMonth(1)" class="w-10 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center justify-center text-slate-600 transition" aria-label="다음 달">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+                <button onclick="goToCurrentMonth()" class="ml-1 px-2.5 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition">
+                    이번 달
+                </button>
+            </div>
+
+            <!-- 월별 데이터 복사 / 초기화 액션 -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                <button onclick="copyFromPreviousMonth()" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-copy"></i>
+                    <span>전월 명단 불러오기 (미입금 초기화)</span>
+                </button>
+                <button onclick="resetAllCurrentMonthToUnpaid()" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs sm:text-sm font-medium transition flex items-center justify-center gap-1.5" title="현재 월의 모든 파티원을 미입금 상태로 되돌립니다">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span class="hidden md:inline">상태 일괄 초기화</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 2. 대시보드 요약 카드 그리드 -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <!-- 전체 파티원 / 납부율 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">전체 파티원</span>
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-users"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <div class="flex items-baseline gap-2">
+                        <span id="statTotalCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0</span>
+                        <span class="text-sm font-medium text-slate-500">명</span>
+                    </div>
+                    <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                        <div id="statProgressBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="statProgressText" class="text-xs text-slate-400 mt-1">수금률 0%</p>
+                </div>
+            </div>
+
+            <!-- 입금 완료 / 미입금 인원 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">납부 현황</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-user-check"></i>
+                    </span>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs text-emerald-600 font-semibold block">입금 완료</span>
+                        <span id="statPaidCount" class="text-xl sm:text-2xl font-extrabold text-emerald-600">0명</span>
+                    </div>
+                    <div class="h-8 w-px bg-slate-200"></div>
+                    <div class="text-right">
+                        <span class="text-xs text-rose-600 font-semibold block">미입금</span>
+                        <span id="statUnpaidCount" class="text-xl sm:text-2xl font-extrabold text-rose-600">0명</span>
+                    </div>
+                </div>
+                <p id="statServiceBreakdown" class="text-xs text-slate-400 mt-2 truncate">애플 0 · 유튜브 0</p>
+            </div>
+
+            <!-- 이번 달 수금 완료 금액 -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-medium text-slate-500">수금 완료 금액</span>
+                    <span class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-wallet"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <div id="statCollectedAmount" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-blue-600 tracking-tight">0원</div>
+                    <p id="statTotalExpectedAmount" class="text-xs text-slate-400 mt-1.5">총 목표 금액: 0원</p>
+                </div>
+            </div>
+
+            <!-- 미수금 (받을 돈) -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-100 bg-gradient-to-br from-white to-rose-50/40 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs sm:text-sm font-semibold text-rose-700">미수금 (받을 돈)</span>
+                    <span class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                    </span>
+                </div>
+                <div class="mt-3">
+                    <div id="statUnpaidAmount" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-rose-600 tracking-tight">0원</div>
+                    <button onclick="openBulkNoticeModal()" class="mt-1.5 text-xs font-semibold text-rose-700 hover:text-rose-800 underline underline-offset-2 flex items-center gap-1">
+                        <span>미입금자 일괄 안내문 보기</span>
+                        <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 필터 & 검색 컨트롤 바 -->
+        <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <!-- 서비스별 탭 -->
+                <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl overflow-x-auto">
+                    <button onclick="setServiceFilter('ALL')" id="tab-service-ALL" class="service-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white text-slate-900 shadow-sm">
+                        전체 서비스
+                    </button>
+                    <button onclick="setServiceFilter('APPLE')" id="tab-service-APPLE" class="service-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-pink-500"></span>
+                        애플뮤직
+                    </button>
+                    <button onclick="setServiceFilter('YOUTUBE')" id="tab-service-YOUTUBE" class="service-tab px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-red-600"></span>
+                        유튜브 프리미엄
+                    </button>
+                </div>
+
+                <!-- 입금 상태 필터 & 검색 -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center bg-slate-100 p-1 rounded-xl">
+                        <button onclick="setStatusFilter('ALL')" id="tab-status-ALL" class="status-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+                            전체
+                        </button>
+                        <button onclick="setStatusFilter('UNPAID')" id="tab-status-UNPAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+                            미입금만
+                        </button>
+                        <button onclick="setStatusFilter('PAID')" id="tab-status-PAID" class="status-tab px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-slate-900">
+                            입금완료만
+                        </button>
+                    </div>
+
+                    <!-- 검색 인풋 -->
+                    <div class="relative flex-1 sm:w-48">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="searchInput" oninput="renderMembers()" placeholder="이름, 메모 검색..." class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 등록된 총대 계좌 빠른 확인 배너 -->
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div class="flex items-center gap-2">
+                    <span class="font-semibold text-slate-700"><i class="fa-solid fa-building-columns text-indigo-500 mr-1"></i>정산 계좌:</span>
+                    <span id="bannerAccountInfo" class="text-slate-600">설정된 계좌가 없습니다 (우측 상단 '계좌 · 백업 설정'에서 등록 가능)</span>
+                </div>
+                <button onclick="copyHostAccountOnly()" id="btnCopyHostAccount" class="hidden text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1">
+                    <i class="fa-regular fa-copy"></i> 계좌번호 복사
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. 파티원 목록 리스트/그리드 -->
+        <section id="memberListContainer" class="space-y-3">
+            <!-- JavaScript로 동적 렌더링 -->
+        </section>
+
+        <!-- 데이터 관리 하단 유틸리티 -->
+        <footer class="pt-4 pb-8 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+            <div>
+                모든 데이터는 현재 브라우저(localStorage)에 자동 저장됩니다.
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="loadSampleDataPrompt()" class="hover:text-slate-600 underline underline-offset-2">
+                    샘플 데이터 다시 불러오기
+                </button>
+                <span>·</span>
+                <button onclick="clearAllDataPrompt()" class="text-rose-500 hover:text-rose-600 font-medium underline underline-offset-2">
+                    전체 데이터 초기화(삭제)
+                </button>
+            </div>
+        </footer>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 1: 파티원 추가 / 수정 모달 -->
+    <!-- ===================================================================== -->
+    <div id="memberModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 modal-animate max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 id="memberModalTitle" class="text-lg font-bold text-slate-900">파티원 추가</h3>
+                <button onclick="closeMemberModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="memberForm" onsubmit="saveMember(event)" class="mt-4 space-y-4">
+                <input type="hidden" id="editMemberId">
+
+                <!-- 이름(닉네임) -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">이름 또는 닉네임 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="inputName" required placeholder="예: 김민수, 직장동료A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- 구독 서비스 선택 -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">구독 서비스 <span class="text-rose-500">*</span></label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="serviceType" value="APPLE" class="peer sr-only" checked onchange="onServicePresetChange()">
+                            <div class="p-2.5 rounded-xl border border-slate-200 text-center peer-checked:border-pink-500 peer-checked:bg-pink-50 peer-checked:text-pink-700 transition">
+                                <i class="fa-brands fa-apple text-base block mb-0.5"></i>
+                                <span class="text-xs font-semibold">애플뮤직</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="serviceType" value="YOUTUBE" class="peer sr-only" onchange="onServicePresetChange()">
+                            <div class="p-2.5 rounded-xl border border-slate-200 text-center peer-checked:border-red-600 peer-checked:bg-red-50 peer-checked:text-red-700 transition">
+                                <i class="fa-brands fa-youtube text-base block mb-0.5"></i>
+                                <span class="text-xs font-semibold">유튜브</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="serviceType" value="BOTH" class="peer sr-only" onchange="onServicePresetChange()">
+                            <div class="p-2.5 rounded-xl border border-slate-200 text-center peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-700 transition">
+                                <i class="fa-solid fa-layer-group text-base block mb-0.5"></i>
+                                <span class="text-xs font-semibold">둘 다</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 월 분담금 및 추천 프리셋 -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-semibold text-slate-700">월 분담금 (원) <span class="text-rose-500">*</span></label>
+                        <span class="text-[11px] text-slate-400">빠른 금액 입력:</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 mb-2">
+                        <button type="button" onclick="setPresetAmount(2250)" class="px-2 py-1 rounded-md bg-pink-50 hover:bg-pink-100 text-pink-700 text-[11px] font-medium border border-pink-200">
+                            애플 6인 (2,250원)
+                        </button>
+                        <button type="button" onclick="setPresetAmount(3500)" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-medium border border-red-200">
+                            유튜브 1/N (3,500원)
+                        </button>
+                        <button type="button" onclick="setPresetAmount(4000)" class="px-2 py-1 rounded-md bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-medium border border-red-200">
+                            유튜브 (4,000원)
+                        </button>
+                        <button type="button" onclick="setPresetAmount(5750)" class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium border border-indigo-200">
+                            둘 다 (5,750원)
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input type="number" id="inputAmount" required min="0" step="10" placeholder="예: 2250" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-medium">원</span>
+                    </div>
+                </div>
+
+                <!-- 정기 입금일 & 납부 상태 -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">정기 입금일 (매월)</label>
+                        <div class="relative">
+                            <input type="number" id="inputDueDay" min="1" max="31" value="25" class="w-full pl-3.5 pr-8 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">일</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">이번 달 입금 상태</label>
+                        <select id="inputPaidStatus" onchange="togglePaidDateInput()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="false">미입금</option>
+                            <option value="true">입금완료</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 입금 완료일 (입금완료 선택 시 표시) -->
+                <div id="paidDateWrapper" class="hidden">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">입금 완료 날짜</label>
+                    <input type="date" id="inputPaidDate" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <!-- 연락처 / 메모 -->
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">연락처 또는 메모 (선택)</label>
+                    <input type="text" id="inputMemo" placeholder="예: 카톡 오픈채팅, 애플ID: abc@icloud.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">
+                        취소
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm">
+                        저장하기
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 2: 미입금 안내(독촉) 메시지 생성 및 복사 모달 -->
+    <!-- ===================================================================== -->
+    <div id="noticeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 modal-animate">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </span>
+                    <h3 id="noticeModalTitle" class="text-lg font-bold text-slate-900">정산 안내 메시지</h3>
+                </div>
+                <button onclick="closeNoticeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                    <span>카카오톡이나 문자에 바로 붙여넣기 할 수 있도록 작성되었습니다.</span>
+                    <button onclick="openSettingsModal(); closeNoticeModal();" class="text-indigo-600 hover:underline font-medium">
+                        계좌정보 수정
+                    </button>
+                </div>
+
+                <textarea id="noticeMessageText" rows="7" class="w-full p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"></textarea>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button onclick="closeNoticeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50">
+                        닫기
+                    </button>
+                    <button onclick="copyNoticeText()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm flex items-center gap-2">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>안내문 복사하기</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 3: 총대 계좌 설정 및 데이터 백업/복원 모달 -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 modal-animate max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900">총대 계좌 및 데이터 설정</h3>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-6">
+                <!-- 총대 입금 계좌 설정 -->
+                <form onsubmit="saveHostSettings(event)" class="space-y-3">
+                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-building-columns text-indigo-500"></i>
+                        <span>총대 정산 계좌 정보</span>
+                    </h4>
+                    <p class="text-xs text-slate-500">등록해두면 미입금 안내 메시지에 계좌번호가 자동으로 포함됩니다.</p>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">은행명</label>
+                            <input type="text" id="settingBankName" placeholder="예: 카카오뱅크, 토스" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">예금주</label>
+                            <input type="text" id="settingAccountHolder" placeholder="예: 홍길동" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">계좌번호</label>
+                        <input type="text" id="settingAccountNumber" placeholder="예: 3333-01-1234567" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                        계좌 정보 저장
+                    </button>
+                </form>
+
+                <hr class="border-slate-100">
+
+                <!-- JSON 백업 및 복원 -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-database text-emerald-500"></i>
+                        <span>데이터 백업 및 복원 (JSON)</span>
+                    </h4>
+                    <p class="text-xs text-slate-500">PC와 모바일 간 데이터를 옮기거나 안전하게 보관하려면 JSON 파일로 내보내기/불러오기를 이용하세요.</p>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" onclick="exportDataJSON()" class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-download text-indigo-500"></i>
+                            <span>파일 내보내기</span>
+                        </button>
+                        <label class="py-2.5 px-3 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition">
+                            <i class="fa-solid fa-upload text-emerald-500"></i>
+                            <span>파일 불러오기</span>
+                            <input type="file" id="importFileInput" accept=".json" class="hidden" onchange="importDataJSON(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- 모달 4: 커스텀 확인 대화상자 (confirm() 대체용) -->
+    <!-- ===================================================================== -->
+    <div id="confirmModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 modal-animate">
+            <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">확인</h3>
+            <p id="confirmModalMessage" class="mt-2 text-sm text-slate-600 leading-relaxed"></p>
+            <div class="mt-5 flex items-center justify-end gap-2">
+                <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs sm:text-sm font-medium hover:bg-slate-50">
+                    취소
+                </button>
+                <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold">
+                    확인
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 토스트 알림 컨테이너 -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- JavaScript 애플리케이션 로직 -->
+    <!-- ===================================================================== -->
+    <script>
+        // 상수 및 스토리지 키 정의
+        const STORAGE_KEY = 'party_subscription_manager_v1';
+
+        // 애플리케이션 전역 상태
+        let appState = {
+            currentMonth: getTodayYYYYMM(), // 'YYYY-MM'
+            hostSettings: {
+                bankName: '',
+                accountNumber: '',
+                accountHolder: ''
+            },
+            // 월별 데이터 구조: { '2026-12': [ { id, name, service, amount, dueDay, isPaid, paidDate, memo }, ... ] }
+            monthlyRecords: {}
+        };
+
+        // 필터 상태
+        let filterService = 'ALL'; // 'ALL' | 'APPLE' | 'YOUTUBE'
+        let filterStatus = 'ALL';  // 'ALL' | 'UNPAID' | 'PAID'
+
+        // =====================================================================
+        // 초기화 및 날짜 유틸리티
+        // =====================================================================
+        function getTodayYYYYMM() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            return `${year}-${month}`;
+        }
+
+        function getTodayYYYYMMDD() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatCurrency(amount) {
+            return Number(amount || 0).toLocaleString('ko-KR') + '원';
+        }
+
+        function generateId() {
+            return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        // 초기 샘플 데이터 생성
+        function createSampleData(targetMonth) {
+            const today = getTodayYYYYMMDD();
+            return [
+                {
+                    id: generateId(),
+                    name: '김서연',
+                    service: 'APPLE',
+                    amount: 2250,
+                    dueDay: 25,
+                    isPaid: true,
+                    paidDate: today,
+                    memo: '애플ID: seoyeon@icloud.com'
+                },
+                {
+                    id: generateId(),
+                    name: '박지훈',
+                    service: 'YOUTUBE',
+                    amount: 3500,
+                    dueDay: 25,
+                    isPaid: false,
+                    paidDate: '',
+                    memo: '카톡 친구 · 매월 25일 입금'
+                },
+                {
+                    id: generateId(),
+                    name: '이현우',
+                    service: 'BOTH',
+                    amount: 5750,
+                    dueDay: 15,
+                    isPaid: true,
+                    paidDate: today,
+                    memo: '애플뮤직+유튜브 동시 구독'
+                },
+                {
+                    id: generateId(),
+                    name: '최유진',
+                    service: 'APPLE',
+                    amount: 2250,
+                    dueDay: 25,
+                    isPaid: false,
+                    paidDate: '',
+                    memo: '오픈채팅 닉네임: 유진'
+                }
+            ];
+        }
+
+        // 로컬스토리지 로드
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    appState.hostSettings = parsed.hostSettings || { bankName: '', accountNumber: '', accountHolder: '' };
+                    appState.monthlyRecords = parsed.monthlyRecords || {};
+                    if (parsed.currentMonth) {
+                        appState.currentMonth = parsed.currentMonth;
+                    }
+                } else {
+                    // 최초 방문 시 샘플 데이터 자동 세팅
+                    const thisMonth = getTodayYYYYMM();
+                    appState.currentMonth = thisMonth;
+                    appState.hostSettings = {
+                        bankName: '카카오뱅크',
+                        accountNumber: '3333-01-1234567',
+                        accountHolder: '총대'
+                    };
+                    appState.monthlyRecords[thisMonth] = createSampleData(thisMonth);
+                    saveState();
+                }
+            } catch (e) {
+                console.error('데이터 로드 오류:', e);
+                showToast('데이터를 불러오는 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // 로컬스토리지 저장
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.error('데이터 저장 오류:', e);
+                showToast('브라우저 저장 공간이 부족합니다.', 'error');
+            }
+        }
+
+        // 현재 선택된 월의 파티원 배열 반환
+        function getCurrentMembers() {
+            if (!appState.monthlyRecords[appState.currentMonth]) {
+                appState.monthlyRecords[appState.currentMonth] = [];
+            }
+            return appState.monthlyRecords[appState.currentMonth];
+        }
+
+        // =====================================================================
+        // 월 이동 및 전월 데이터 복사 기능
+        // =====================================================================
+        function changeMonth(delta) {
+            const [yearStr, monthStr] = appState.currentMonth.split('-');
+            let year = parseInt(yearStr, 10);
+            let month = parseInt(monthStr, 10) + delta;
+
+            if (month > 12) {
+                month = 1;
+                year += 1;
+            } else if (month < 1) {
+                month = 12;
+                year -= 1;
+            }
+
+            appState.currentMonth = `${year}-${String(month).padStart(2, '0')}`;
+            saveState();
+            renderAll();
+        }
+
+        function goToCurrentMonth() {
+            appState.currentMonth = getTodayYYYYMM();
+            saveState();
+            renderAll();
+            showToast('이번 달로 이동했습니다.');
+        }
+
+        function getPreviousMonthKey(currentKey) {
+            const [yearStr, monthStr] = currentKey.split('-');
+            let year = parseInt(yearStr, 10);
+            let month = parseInt(monthStr, 10) - 1;
+            if (month < 1) {
+                month = 12;
+                year -= 1;
+            }
+            return `${year}-${String(month).padStart(2, '0')}`;
+        }
+
+        function copyFromPreviousMonth() {
+            const prevKey = getPreviousMonthKey(appState.currentMonth);
+            const prevMembers = appState.monthlyRecords[prevKey];
+
+            if (!prevMembers || prevMembers.length === 0) {
+                // 직전 달이 비어있다면, 데이터가 존재하는 가장 최근 월을 찾음
+                const availableKeys = Object.keys(appState.monthlyRecords)
+                    .filter(k => k !== appState.currentMonth && appState.monthlyRecords[k].length > 0)
+                    .sort()
+                    .reverse();
+
+                if (availableKeys.length === 0) {
+                    showToast('불러올 이전 월 파티원 데이터가 없습니다.', 'warning');
+                    return;
+                }
+
+                const latestKey = availableKeys[0];
+                openConfirmModal(
+                    '명단 불러오기',
+                    `직전 달(${prevKey}) 데이터가 없어 가장 최근 기록인 [${latestKey}] 명단(${appState.monthlyRecords[latestKey].length}명)을 불러와 모두 '미입금' 상태로 생성할까요?`,
+                    () => executeCopyMembers(appState.monthlyRecords[latestKey])
+                );
+                return;
+            }
+
+            const currentMembers = getCurrentMembers();
+            if (currentMembers.length > 0) {
+                openConfirmModal(
+                    '전월 명단 덮어쓰기',
+                    `현재 월에 이미 ${currentMembers.length}명의 기록이 있습니다. [${prevKey}] 명단으로 덮어쓰고 모두 '미입금'으로 초기화할까요?`,
+                    () => executeCopyMembers(prevMembers)
+                );
+            } else {
+                executeCopyMembers(prevMembers);
+            }
+        }
+
+        function executeCopyMembers(sourceList) {
+            appState.monthlyRecords[appState.currentMonth] = sourceList.map(member => ({
+                ...member,
+                id: generateId(),
+                isPaid: false,
+                paidDate: ''
+            }));
+            saveState();
+            renderAll();
+            showToast(`${sourceList.length}명의 파티원 명단을 불러왔습니다 (미입금 초기화 완료).`, 'success');
+        }
+
+        function resetAllCurrentMonthToUnpaid() {
+            const members = getCurrentMembers();
+            if (members.length === 0) {
+                showToast('초기화할 파티원이 없습니다.', 'warning');
+                return;
+            }
+            openConfirmModal(
+                '납부 상태 일괄 초기화',
+                `${appState.currentMonth}의 모든 파티원(${members.length}명)을 '미입금' 상태로 되돌릴까요?`,
+                () => {
+                    members.forEach(m => {
+                        m.isPaid = false;
+                        m.paidDate = '';
+                    });
+                    saveState();
+                    renderAll();
+                    showToast('모든 파티원이 미입금 상태로 초기화되었습니다.');
+                }
+            );
+        }
+
+        // =====================================================================
+        // 렌더링 로직 (대시보드, 필터, 파티원 목록)
+        // =====================================================================
+        function renderAll() {
+            renderMonthHeader();
+            renderDashboard();
+            renderHostAccountBanner();
+            renderMembers();
+        }
+
+        function renderMonthHeader() {
+            const [year, month] = appState.currentMonth.split('-');
+            document.getElementById('currentMonthDisplay').textContent = `${year}년 ${parseInt(month, 10)}월`;
+        }
+
+        function renderHostAccountBanner() {
+            const { bankName, accountNumber, accountHolder } = appState.hostSettings;
+            const bannerEl = document.getElementById('bannerAccountInfo');
+            const copyBtn = document.getElementById('btnCopyHostAccount');
+
+            if (bankName || accountNumber) {
+                const holderText = accountHolder ? ` (${accountHolder})` : '';
+                bannerEl.textContent = `${bankName} ${accountNumber}${holderText}`;
+                bannerEl.classList.add('font-semibold', 'text-slate-800');
+                copyBtn.classList.remove('hidden');
+            } else {
+                bannerEl.textContent = "설정된 계좌가 없습니다 (우측 상단 '계좌 · 백업 설정'에서 등록 가능)";
+                bannerEl.classList.remove('font-semibold', 'text-slate-800');
+                copyBtn.classList.add('hidden');
+            }
+        }
+
+        function renderDashboard() {
+            const members = getCurrentMembers();
+            const totalCount = members.length;
+            const paidMembers = members.filter(m => m.isPaid);
+            const unpaidMembers = members.filter(m => !m.isPaid);
+
+            const paidCount = paidMembers.length;
+            const unpaidCount = unpaidMembers.length;
+
+            const totalExpected = members.reduce((sum, m) => sum + Number(m.amount || 0), 0);
+            const collectedAmount = paidMembers.reduce((sum, m) => sum + Number(m.amount || 0), 0);
+            const unpaidAmount = unpaidMembers.reduce((sum, m) => sum + Number(m.amount || 0), 0);
+
+            const progressPercent = totalCount > 0 ? Math.round((paidCount / totalCount) * 100) : 0;
+
+            // 서비스별 인원 집계
+            const appleCount = members.filter(m => m.service === 'APPLE' || m.service === 'BOTH').length;
+            const youtubeCount = members.filter(m => m.service === 'YOUTUBE' || m.service === 'BOTH').length;
+
+            document.getElementById('statTotalCount').textContent = totalCount;
+            document.getElementById('statProgressBar').style.width = `${progressPercent}%`;
+            document.getElementById('statProgressText').textContent = `수금률 ${progressPercent}% (${paidCount}/${totalCount}명)`;
+
+            document.getElementById('statPaidCount').textContent = `${paidCount}명`;
+            document.getElementById('statUnpaidCount').textContent = `${unpaidCount}명`;
+            document.getElementById('statServiceBreakdown').textContent = `애플뮤직 ${appleCount}명 · 유튜브 ${youtubeCount}명`;
+
+            document.getElementById('statCollectedAmount').textContent = formatCurrency(collectedAmount);
+            document.getElementById('statTotalExpectedAmount').textContent = `총 목표 금액: ${formatCurrency(totalExpected)}`;
+            document.getElementById('statUnpaidAmount').textContent = formatCurrency(unpaidAmount);
+        }
+
+        function setServiceFilter(service) {
+            filterService = service;
+            document.querySelectorAll('.service-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'font-semibold');
+                btn.classList.add('text-slate-600', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`tab-service-${service}`);
+            activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm', 'font-semibold');
+            activeBtn.classList.remove('text-slate-600', 'font-medium');
+            renderMembers();
+        }
+
+        function setStatusFilter(status) {
+            filterStatus = status;
+            document.querySelectorAll('.status-tab').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-slate-900', 'shadow-sm', 'font-semibold');
+                btn.classList.add('text-slate-600', 'font-medium');
+            });
+            const activeBtn = document.getElementById(`tab-status-${status}`);
+            activeBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm', 'font-semibold');
+            activeBtn.classList.remove('text-slate-600', 'font-medium');
+            renderMembers();
+        }
+
+        function getServiceBadgeHTML(service) {
+            if (service === 'APPLE') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-pink-50 text-pink-700 border border-pink-200">
+                    <i class="fa-brands fa-apple text-xs"></i> 애플뮤직
+                </span>`;
+            } else if (service === 'YOUTUBE') {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
+                    <i class="fa-brands fa-youtube text-xs"></i> 유튜브 프리미엄
+                </span>`;
+            } else {
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <i class="fa-solid fa-layer-group text-[11px]"></i> 애플 + 유튜브
+                </span>`;
+            }
+        }
+
+        function renderMembers() {
+            const container = document.getElementById('memberListContainer');
+            const members = getCurrentMembers();
+            const searchQuery = document.getElementById('searchInput').value.trim().toLowerCase();
+
+            // 필터링 적용
+            const filtered = members.filter(m => {
+                // 서비스 필터
+                if (filterService === 'APPLE' && m.service !== 'APPLE' && m.service !== 'BOTH') return false;
+                if (filterService === 'YOUTUBE' && m.service !== 'YOUTUBE' && m.service !== 'BOTH') return false;
+
+                // 입금 상태 필터
+                if (filterStatus === 'PAID' && !m.isPaid) return false;
+                if (filterStatus === 'UNPAID' && m.isPaid) return false;
+
+                // 검색어 필터
+                if (searchQuery) {
+                    const matchName = m.name.toLowerCase().includes(searchQuery);
+                    const matchMemo = (m.memo || '').toLowerCase().includes(searchQuery);
+                    if (!matchName && !matchMemo) return false;
+                }
+                return true;
+            });
+
+            // 빈 상태 UI 처리
+            if (members.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+                        <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-xl">
+                            <i class="fa-solid fa-users-slash"></i>
+                        </div>
+                        <h4 class="text-base font-bold text-slate-800">이 달에 등록된 파티원이 없습니다</h4>
+                        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
+                            상단의 <strong>'전월 명단 불러오기'</strong> 버튼을 눌러 지난 달 파티원을 그대로 가져오거나, 새 파티원을 추가해보세요.
+                        </p>
+                        <div class="pt-2 flex flex-wrap items-center justify-center gap-2">
+                            <button onclick="copyFromPreviousMonth()" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
+                                <i class="fa-solid fa-copy mr-1"></i> 전월 명단 불러오기
+                            </button>
+                            <button onclick="openMemberModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+                                <i class="fa-solid fa-user-plus mr-1"></i> 새 파티원 추가
+                            </button>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+                        <p class="text-sm text-slate-500">선택한 필터 조건에 해당하는 파티원이 없습니다.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 미입금자를 상단에 우선 정렬 (같은 상태 내에서는 입금일 빠른 순)
+            const sorted = [...filtered].sort((a, b) => {
+                if (a.isPaid !== b.isPaid) return a.isPaid ? 1 : -1;
+                return (a.dueDay || 25) - (b.dueDay || 25);
+            });
+
+            container.innerHTML = sorted.map(member => {
+                const cardBorder = member.isPaid
+                    ? 'border-slate-200 bg-white'
+                    : 'border-rose-200 bg-white shadow-xs';
+
+                const statusButtonHTML = member.isPaid
+                    ? `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 미입금으로 변경">
+                        <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                        <span>입금완료</span>
+                       </button>`
+                    : `<button onclick="togglePaymentStatus('${member.id}')" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white shadow-xs text-xs sm:text-sm font-bold transition flex items-center gap-1.5 whitespace-nowrap" title="클릭하여 입금완료 처리">
+                        <i class="fa-regular fa-circle"></i>
+                        <span>입금 확인</span>
+                       </button>`;
+
+                const dateDisplayHTML = member.isPaid
+                    ? `<div class="flex items-center gap-1 text-xs text-emerald-600 font-medium mt-1">
+                        <i class="fa-regular fa-calendar-check"></i>
+                        <span>입금일:</span>
+                        <input type="date" value="${member.paidDate || getTodayYYYYMMDD()}" onchange="updatePaidDate('${member.id}', this.value)" class="bg-transparent border-b border-dashed border-emerald-300 text-emerald-700 font-semibold text-xs focus:outline-none cursor-pointer">
+                       </div>`
+                    : `<div class="text-xs text-slate-400 mt-1">
+                        <i class="fa-regular fa-clock mr-1"></i>정기 입금일: 매월 ${member.dueDay || 25}일
+                       </div>`;
+
+                return `
+                    <div class="rounded-2xl border ${cardBorder} p-4 sm:px-5 sm:py-4 transition hover:border-slate-300 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <!-- 좌측: 파티원 기본 정보 -->
+                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <!-- 아바타 이니셜 -->
+                            <div class="w-11 h-11 rounded-2xl flex-shrink-0 flex items-center justify-center font-bold text-base ${member.isPaid ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700'}">
+                                ${escapeHTML(member.name.slice(0, 2))}
+                            </div>
+
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-base font-bold text-slate-900 truncate">${escapeHTML(member.name)}</span>
+                                    ${getServiceBadgeHTML(member.service)}
+                                </div>
+                                ${dateDisplayHTML}
+                                ${member.memo ? `<p class="text-xs text-slate-500 mt-1 truncate"><i class="fa-regular fa-note-sticky mr-1 text-slate-400"></i>${escapeHTML(member.memo)}</p>` : ''}
+                            </div>
+                        </div>
+
+                        <!-- 우측: 금액 및 액션 버튼들 -->
+                        <div class="flex items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                            <div class="text-left sm:text-right mr-1">
+                                <div class="text-base sm:text-lg font-extrabold ${member.isPaid ? 'text-slate-700' : 'text-slate-900'}">
+                                    ${formatCurrency(member.amount)}
+                                </div>
+                                <div class="text-[11px] font-medium ${member.isPaid ? 'text-emerald-600' : 'text-rose-500'}">
+                                    ${member.isPaid ? '정산 완료' : '미납 상태'}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <!-- 미입금 안내문 생성 버튼 -->
+                                ${!member.isPaid ? `
+                                    <button onclick="openSingleNoticeModal('${member.id}')" class="p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition" title="입금 안내 메시지 복사">
+                                        <i class="fa-solid fa-paper-plane text-xs sm:text-sm"></i>
+                                    </button>
+                                ` : ''}
+
+                                <!-- 원클릭 입금 상태 토글 버튼 -->
+                                ${statusButtonHTML}
+
+                                <!-- 수정 버튼 -->
+                                <button onclick="openMemberModal('${member.id}')" class="p-2.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition" title="정보 수정">
+                                    <i class="fa-solid fa-pen text-xs sm:text-sm"></i>
+                                </button>
+
+                                <!-- 삭제 버튼 -->
+                                <button onclick="deleteMember('${member.id}')" class="p-2.5 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition" title="삭제">
+                                    <i class="fa-solid fa-trash-can text-xs sm:text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // =====================================================================
+        // 입금 상태 토글 및 날짜 변경
+        // =====================================================================
+        function togglePaymentStatus(memberId) {
+            const members = getCurrentMembers();
+            const target = members.find(m => m.id === memberId);
+            if (!target) return;
+
+            target.isPaid = !target.isPaid;
+            if (target.isPaid) {
+                target.paidDate = getTodayYYYYMMDD();
+                showToast(`${target.name}님 입금 완료 처리되었습니다.`, 'success');
+            } else {
+                target.paidDate = '';
+                showToast(`${target.name}님 미입금 상태로 변경되었습니다.`);
+            }
+
+            saveState();
+            renderAll();
+        }
+
+        function updatePaidDate(memberId, newDate) {
+            const members = getCurrentMembers();
+            const target = members.find(m => m.id === memberId);
+            if (!target) return;
+
+            target.paidDate = newDate;
+            saveState();
+            showToast('입금 날짜가 수정되었습니다.');
+        }
+
+        // =====================================================================
+        // 파티원 추가 / 수정 / 삭제 모달 로직
+        // =====================================================================
+        function openMemberModal(memberId = null) {
+            const modal = document.getElementById('memberModal');
+            const titleEl = document.getElementById('memberModalTitle');
+            const form = document.getElementById('memberForm');
+            form.reset();
+
+            if (memberId) {
+                const target = getCurrentMembers().find(m => m.id === memberId);
+                if (!target) return;
+
+                titleEl.textContent = '파티원 정보 수정';
+                document.getElementById('editMemberId').value = target.id;
+                document.getElementById('inputName').value = target.name;
+                document.querySelector(`input[name="serviceType"][value="${target.service}"]`).checked = true;
+                document.getElementById('inputAmount').value = target.amount;
+                document.getElementById('inputDueDay').value = target.dueDay || 25;
+                document.getElementById('inputPaidStatus').value = target.isPaid ? 'true' : 'false';
+                document.getElementById('inputPaidDate').value = target.paidDate || getTodayYYYYMMDD();
+                document.getElementById('inputMemo').value = target.memo || '';
+            } else {
+                titleEl.textContent = '새 파티원 추가';
+                document.getElementById('editMemberId').value = '';
+                document.querySelector('input[name="serviceType"][value="APPLE"]').checked = true;
+                document.getElementById('inputAmount').value = 2250;
+                document.getElementById('inputDueDay').value = 25;
+                document.getElementById('inputPaidStatus').value = 'false';
+                document.getElementById('inputPaidDate').value = getTodayYYYYMMDD();
+            }
+
+            togglePaidDateInput();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMemberModal() {
+            const modal = document.getElementById('memberModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function onServicePresetChange() {
+            // 신규 등록일 때만 서비스 선택에 맞춰 추천 기본 금액 자동 제안
+            const isEdit = Boolean(document.getElementById('editMemberId').value);
+            if (isEdit) return;
+
+            const selected = document.querySelector('input[name="serviceType"]:checked').value;
+            const amountInput = document.getElementById('inputAmount');
+            if (selected === 'APPLE') amountInput.value = 2250;
+            else if (selected === 'YOUTUBE') amountInput.value = 3500;
+            else if (selected === 'BOTH') amountInput.value = 5750;
+        }
+
+        function setPresetAmount(val) {
+            document.getElementById('inputAmount').value = val;
+        }
+
+        function togglePaidDateInput() {
+            const isPaid = document.getElementById('inputPaidStatus').value === 'true';
+            const wrapper = document.getElementById('paidDateWrapper');
+            if (isPaid) {
+                wrapper.classList.remove('hidden');
+            } else {
+                wrapper.classList.add('hidden');
+            }
+        }
+
+        function saveMember(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editMemberId').value;
+            const name = document.getElementById('inputName').value.trim();
+            const service = document.querySelector('input[name="serviceType"]:checked').value;
+            const amount = parseInt(document.getElementById('inputAmount').value, 10) || 0;
+            const dueDay = parseInt(document.getElementById('inputDueDay').value, 10) || 25;
+            const isPaid = document.getElementById('inputPaidStatus').value === 'true';
+            const paidDate = isPaid ? (document.getElementById('inputPaidDate').value || getTodayYYYYMMDD()) : '';
+            const memo = document.getElementById('inputMemo').value.trim();
+
+            if (!name) return;
+
+            const members = getCurrentMembers();
+            if (editId) {
+                const idx = members.findIndex(m => m.id === editId);
+                if (idx !== -1) {
+                    members[idx] = { ...members[idx], name, service, amount, dueDay, isPaid, paidDate, memo };
+                }
+                showToast(`${name}님 정보가 수정되었습니다.`);
+            } else {
+                members.push({
+                    id: generateId(),
+                    name,
+                    service,
+                    amount,
+                    dueDay,
+                    isPaid,
+                    paidDate,
+                    memo
+                });
+                showToast(`${name}님이 파티에 추가되었습니다.`, 'success');
+            }
+
+            saveState();
+            closeMemberModal();
+            renderAll();
+        }
+
+        function deleteMember(memberId) {
+            const members = getCurrentMembers();
+            const target = members.find(m => m.id === memberId);
+            if (!target) return;
+
+            openConfirmModal(
+                '파티원 삭제',
+                `[${target.name}]님을 현재 월(${appState.currentMonth}) 명단에서 삭제할까요?`,
+                () => {
+                    appState.monthlyRecords[appState.currentMonth] = members.filter(m => m.id !== memberId);
+                    saveState();
+                    renderAll();
+                    showToast(`${target.name}님이 삭제되었습니다.`);
+                }
+            );
+        }
+
+        // =====================================================================
+        // 미입금자 정산 안내 문구 자동 생성 및 복사
+        // =====================================================================
+        function getServiceLabelText(service) {
+            if (service === 'APPLE') return '애플뮤직';
+            if (service === 'YOUTUBE') return '유튜브 프리미엄';
+            return '애플뮤직 & 유튜브 프리미엄';
+        }
+
+        function getFormattedAccountLine() {
+            const { bankName, accountNumber, accountHolder } = appState.hostSettings;
+            if (!bankName && !accountNumber) {
+                return '• 입금 계좌: (설정에서 총대 계좌를 등록해주세요)';
+            }
+            const holderStr = accountHolder ? ` (예금주: ${accountHolder})` : '';
+            return `• 입금 계좌: ${bankName} ${accountNumber}${holderStr}`;
+        }
+
+        function openSingleNoticeModal(memberId) {
+            const target = getCurrentMembers().find(m => m.id === memberId);
+            if (!target) return;
+
+            const [, monthStr] = appState.currentMonth.split('-');
+            const monthNum = parseInt(monthStr, 10);
+            const serviceName = getServiceLabelText(target.service);
+            const amountStr = formatCurrency(target.amount);
+            const accountLine = getFormattedAccountLine();
+
+            const message = `[${monthNum}월 ${serviceName} 정산 안내]\n` +
+                `안녕하세요 ${target.name}님! 😊\n` +
+                `${monthNum}월 구독료 입금 안내드립니다.\n\n` +
+                `• 구독 항목: ${serviceName}\n` +
+                `• 입금 금액: ${amountStr}\n` +
+                `${accountLine}\n\n` +
+                `확인 후 편하신 시간에 입금 부탁드립니다. 감사합니다!`;
+
+            document.getElementById('noticeModalTitle').textContent = `${target.name}님 정산 안내문`;
+            document.getElementById('noticeMessageText').value = message;
+
+            const modal = document.getElementById('noticeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openBulkNoticeModal() {
+            const unpaidMembers = getCurrentMembers().filter(m => !m.isPaid);
+            if (unpaidMembers.length === 0) {
+                showToast('현재 미입금 인원이 없습니다! 모두 정산 완료되었습니다.', 'success');
+                return;
+            }
+
+            const [, monthStr] = appState.currentMonth.split('-');
+            const monthNum = parseInt(monthStr, 10);
+            const accountLine = getFormattedAccountLine();
+
+            const memberLines = unpaidMembers.map(m =>
+                `- ${m.name}님 (${getServiceLabelText(m.service)}): ${formatCurrency(m.amount)}`
+            ).join('\n');
+
+            const message = `[${monthNum}월 공동구독 정산 안내]\n` +
+                `안녕하세요 파티원 여러분! ${monthNum}월 구독료 정산 안내드립니다.\n\n` +
+                `[미입금 내역]\n${memberLines}\n\n` +
+                `${accountLine}\n\n` +
+                `입금 후 말씀해주시면 확인 처리하겠습니다. 감사합니다!`;
+
+            document.getElementById('noticeModalTitle').textContent = `미입금자 전체(${unpaidMembers.length}명) 안내문`;
+            document.getElementById('noticeMessageText').value = message;
+
+            const modal = document.getElementById('noticeModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeNoticeModal() {
+            const modal = document.getElementById('noticeModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function copyNoticeText() {
+            const textarea = document.getElementById('noticeMessageText');
+            copyTextToClipboard(textarea.value, '정산 안내 메시지가 클립보드에 복사되었습니다!');
+        }
+
+        function copyHostAccountOnly() {
+            const { bankName, accountNumber } = appState.hostSettings;
+            const text = `${bankName} ${accountNumber}`.trim();
+            if (!text) return;
+            copyTextToClipboard(text, '총대 계좌번호가 복사되었습니다.');
+        }
+
+        // iFrame 환경에서도 안전하게 동작하는 클립보드 복사 함수
+        function copyTextToClipboard(text, successMsg) {
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = text;
+            tempTextarea.style.position = 'fixed';
+            tempTextarea.style.left = '-9999px';
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    showToast(successMsg, 'success');
+                } else {
+                    showToast('복사에 실패했습니다. 텍스트를 직접 선택해 복사해주세요.', 'error');
+                }
+            } catch (err) {
+                showToast('복사 중 오류가 발생했습니다.', 'error');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        // =====================================================================
+        // 설정 및 데이터 백업(JSON 내보내기 / 불러오기)
+        // =====================================================================
+        function openSettingsModal() {
+            document.getElementById('settingBankName').value = appState.hostSettings.bankName || '';
+            document.getElementById('settingAccountNumber').value = appState.hostSettings.accountNumber || '';
+            document.getElementById('settingAccountHolder').value = appState.hostSettings.accountHolder || '';
+
+            const modal = document.getElementById('settingsModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settingsModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveHostSettings(e) {
+            e.preventDefault();
+            appState.hostSettings = {
+                bankName: document.getElementById('settingBankName').value.trim(),
+                accountNumber: document.getElementById('settingAccountNumber').value.trim(),
+                accountHolder: document.getElementById('settingAccountHolder').value.trim()
+            };
+            saveState();
+            renderHostAccountBanner();
+            closeSettingsModal();
+            showToast('총대 정산 계좌 정보가 저장되었습니다.', 'success');
+        }
+
+        function exportDataJSON() {
+            try {
+                const dataStr = JSON.stringify(appState, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `party_settlement_backup_${getTodayYYYYMMDD()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('백업 파일(JSON)이 다운로드되었습니다.', 'success');
+            } catch (e) {
+                showToast('파일 내보내기 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function importDataJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!imported || typeof imported !== 'object' || !imported.monthlyRecords) {
+                        throw new Error('유효하지 않은 백업 파일 형식입니다.');
+                    }
+
+                    openConfirmModal(
+                        '백업 데이터 복원',
+                        '불러온 파일의 데이터로 현재 기록을 덮어쓸까요?',
+                        () => {
+                            appState.hostSettings = imported.hostSettings || { bankName: '', accountNumber: '', accountHolder: '' };
+                            appState.monthlyRecords = imported.monthlyRecords || {};
+                            if (imported.currentMonth) {
+                                appState.currentMonth = imported.currentMonth;
+                            }
+                            saveState();
+                            renderAll();
+                            closeSettingsModal();
+                            showToast('데이터 복원이 완료되었습니다!', 'success');
+                        }
+                    );
+                } catch (err) {
+                    showToast('올바른 JSON 백업 파일이 아닙니다.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function loadSampleDataPrompt() {
+            openConfirmModal(
+                '샘플 데이터 불러오기',
+                `현재 월(${appState.currentMonth})에 예시 파티원 4명을 추가할까요? (기존 데이터 뒤에 추가됩니다)`,
+                () => {
+                    const samples = createSampleData(appState.currentMonth);
+                    const current = getCurrentMembers();
+                    appState.monthlyRecords[appState.currentMonth] = [...current, ...samples];
+                    saveState();
+                    renderAll();
+                    showToast('샘플 파티원 데이터가 추가되었습니다.');
+                }
+            );
+        }
+
+        function clearAllDataPrompt() {
+            openConfirmModal(
+                '전체 데이터 초기화',
+                '저장된 모든 월별 정산 기록과 파티원 명단, 계좌 설정이 영구적으로 삭제됩니다. 계속할까요?',
+                () => {
+                    localStorage.removeItem(STORAGE_KEY);
+                    appState = {
+                        currentMonth: getTodayYYYYMM(),
+                        hostSettings: { bankName: '', accountNumber: '', accountHolder: '' },
+                        monthlyRecords: {}
+                    };
+                    saveState();
+                    renderAll();
+                    showToast('모든 데이터가 초기화되었습니다.');
+                }
+            );
+        }
+
+        // =====================================================================
+        // 커스텀 확인 모달 및 토스트 알림 유틸리티
+        // =====================================================================
+        function openConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalMessage').textContent = message;
+
+            const okBtn = document.getElementById('confirmOkBtn');
+            const cancelBtn = document.getElementById('confirmCancelBtn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                if (onConfirm) onConfirm();
+            };
+
+            cancelBtn.onclick = cleanup;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+
+            let bgClass = 'bg-slate-900 text-white';
+            let iconHtml = '<i class="fa-solid fa-circle-info text-indigo-400"></i>';
+
+            if (type === 'success') {
+                bgClass = 'bg-emerald-700 text-white';
+                iconHtml = '<i class="fa-solid fa-circle-check text-emerald-200"></i>';
+            } else if (type === 'error') {
+                bgClass = 'bg-rose-600 text-white';
+                iconHtml = '<i class="fa-solid fa-circle-exclamation text-rose-200"></i>';
+            } else if (type === 'warning') {
+                bgClass = 'bg-amber-600 text-white';
+                iconHtml = '<i class="fa-solid fa-triangle-exclamation text-amber-200"></i>';
+            }
+
+            toast.className = `${bgClass} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+            toast.innerHTML = `${iconHtml}<span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => {
+                    if (toast.parentNode) toast.parentNode.removeChild(toast);
+                }, 300);
+            }, 2800);
+        }
+
+        // 앱 시작
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
